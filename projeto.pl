@@ -78,5 +78,35 @@ faixasDancaveisEnergeticasArtista(Artista, Faixas, Valor) :-
             ),
             Faixas).
 
-% track(Id, Nome, ListaArtistas, Album, Genero, Popularidade)
-% caracteristicas_audio(Id, Danceability, Energy, Loudness, Valence, Tempo, Pitch)
+artistasMaisPopulares(MinFaixas, N, ListaTop) :-
+    findall(Popularidade-Artista,
+            (
+                track(_, _, ListaArtistas, _, _, Popularidade),
+                member(Artista, ListaArtistas)
+            ),
+            ListaFaixas),
+    processa(MinFaixas, ListaFaixas, ListaProcessada),
+    sort(0, @>=, ListaProcessada, ListaOrdenada),
+    length(ListaTop, N),
+    append(ListaTop, _, ListaOrdenada).
+
+sameArtist(Artista, _-Artista).
+
+processa(_, [], []) :- !.
+
+processa(MinFaixas, Lista1, [MediaArred-Artista|T]) :-
+    nth1(1, Lista1, _-Artista),
+    findall(Popularidade,
+            member(Popularidade-Artista, Lista1),
+            Popularidades),
+    length(Popularidades, N),
+    MinFaixas =< N, !,
+    sum_list(Popularidades, Soma),
+    Media is Soma/N,
+    arredonda(Media, MediaArred),
+    exclude(sameArtist(Artista), Lista1, Lista2),
+    processa(MinFaixas, Lista2, T).
+
+processa(MinFaixas, Lista1, T) :-
+    exclude(sameArtist(Artista), Lista1, Lista2),
+    processa(MinFaixas, Lista2, T).
