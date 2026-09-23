@@ -161,7 +161,142 @@ naoPode(Num1, (L, C), Puzzle) :-
 
 pode(Num, (L, C), Puzzle) :- \+ naoPode(Num, (L, C), Puzzle).
 
+pode((L, C), Puzzle, Num) :- pode(Num, (L, C), Puzzle).
+
 
 insereNumero(Num1, (L, C), Puzzle) :-
     obtemCelula((L, C), Puzzle, (L, C, Num2)),
     ( nonvar(Num2), ! ; Num2 = Num1 ).
+
+
+unicoCandidato(Coord, Puzzle) :-
+    obtemRegiao(Coord, Puzzle, Regiao),
+    length(Regiao, Max),
+    findall(N, between(1, Max, N), Numeros),
+    include(pode(Coord, Puzzle), Numeros, [Num]),
+    insereNumero(Num, Coord, Puzzle).
+
+
+regiaoQuaseCompleta(Regiao, Puzzle) :-
+    member((L, C, Num), Regiao),
+    var(Num), !,
+    unicoCandidato((L, C), Puzzle).
+
+
+unicoSitioPossivel(Regiao, Num, Puzzle) :-
+    findall((L, C),
+            (
+                member((L, C, _), Regiao),
+                pode(Num, (L, C), Puzzle)
+            ),
+            [Coord]),
+    insereNumero(Num, Coord, Puzzle).
+
+
+% resolve(Puzzle) :-
+%     writeln(Puzzle),
+%     numeroPorPreencher(Puzzle, P),
+%     write('Por preencher: P = '), writeln(P),
+%     dimensao(Puzzle, Max),
+%     findall(N, between(1, Max, N), Numeros),
+%     findall((L, C),
+%             (
+%                 between(1, Max, L),
+%                 between(1, Max, C),
+%                 unicoCandidato((L, C), Puzzle)
+%             ),
+%             Lista1),
+%     write('Lista1: '), writeln(Lista1),
+%     writeln(Puzzle),
+%     findall(Regiao,
+%             (
+%                 member(Regiao, Puzzle),
+%                 (
+%                     regiaoQuaseCompleta(Regiao, Puzzle)
+%                     ;
+%                     (
+%                         findall(N,
+%                                 (
+%                                     member(N, Numeros),
+%                                     unicoSitioPossivel(Regiao, N, Puzzle)
+%                                 ),
+%                                 Lista2),
+%                         write('Lista2: '), writeln(Lista2)
+%                     )
+%                 )
+%             ),
+%             Lista3),
+%     write('Lista3: '), writeln(Lista3),
+%     numeroPorPreencher(Puzzle, Q),
+%     write('Por preencher: Q = '), writeln(Q),
+%     (P =:= Q, ! ; resolve(Puzzle)).
+
+resolve(Puzzle) :-
+    dimensao(Puzzle, Max),
+    findall(N, between(1, Max, N), Numeros),
+    findall((L, C),
+            (
+                between(1, Max, L),
+                between(1, Max, C)
+            ),
+            Coords),
+    resolveAux(Numeros, Coords, Puzzle).
+
+resolveAux(Numeros, Coords, Puzzle) :-
+    numeroPorPreencher(Puzzle, P),
+    aplicaHeuristica1(Coords, Puzzle),
+    aplicaHeuristica2(Puzzle, Puzzle),
+    aplicaHeuristica3(Puzzle, Numeros, Puzzle),
+    numeroPorPreencher(Puzzle, Q),
+    (P =:= Q, ! ; resolveAux(Numeros, Coords, Puzzle)).
+
+aplicaHeuristica1([], _).
+aplicaHeuristica1([Coord|T], Puzzle) :-
+    unicoCandidato(Coord, Puzzle), !,
+    aplicaHeuristica1(T, Puzzle).
+aplicaHeuristica1([_|T], Puzzle) :-
+    aplicaHeuristica1(T, Puzzle).
+
+aplicaHeuristica2([], _).
+aplicaHeuristica2([Regiao|T], Puzzle) :-
+    regiaoQuaseCompleta(Regiao, Puzzle), !,
+    aplicaHeuristica2(T, Puzzle).
+aplicaHeuristica2([_|T], Puzzle) :-
+    aplicaHeuristica2(T, Puzzle).
+
+aplicaHeuristica3([], _, _).
+aplicaHeuristica3([Regiao|T], Numeros, Puzzle) :-
+    aplicaHeuristica3Aux(Regiao, Numeros, Puzzle),
+    aplicaHeuristica3(T, Numeros, Puzzle).
+
+aplicaHeuristica3Aux(_, [], _).
+aplicaHeuristica3Aux(Regiao, [Num|T], Puzzle) :-
+    unicoSitioPossivel(Regiao, Num, Puzzle), !,
+    aplicaHeuristica3Aux(Regiao, T, Puzzle).
+aplicaHeuristica3Aux(Regiao, [_|T], Puzzle) :-
+    aplicaHeuristica3Aux(Regiao, T, Puzzle).
+
+
+resolveTentativaErro(Puzzle) :-
+    dimensao(Puzzle, Max),
+    findall(N, between(1, Max, N), Numeros),
+    findall((L, C),
+            (
+                between(1, Max, L),
+                between(1, Max, C)
+            ),
+            Coords),
+    resolveTentativaErroAux(Coords, Numeros, Puzzle).
+
+resolveTentativaErroAux([], _, _).
+resolveTentativaErroAux([Coord|T], Numeros, Puzzle) :-
+    resolveTentativaErroAux2(Coord, Numeros, Puzzle),
+    resolveTentativaErroAux(T, Numeros, Puzzle).
+
+resolveTentativaErroAux2(_, [], _).
+resolveTentativaErroAux2(Coord, [Num|T], Puzzle) :-
+    pode(Num, Coord, Puzzle),
+    insereNumero(Num, Coord, Puzzle),
+    resolveTentativaErroAux2(Coord, T, Puzzle).
+resolveTentativaErroAux2(Coord, [_|T], Puzzle) :-
+    resolveTentativaErroAux2(Coord, T, Puzzle).
