@@ -39,9 +39,9 @@ generosDoArtista(Artista, Generos) :-
 
 
 faixaMaisPopularArtista(Artista, Nome, Popularidade) :-
-    findall((Popularidade, Nome),
+    findall((Popularidade1, Nome1),
             (
-                track(_, Nome, ListaArtistas, _, _, Popularidade),
+                track(_, Nome1, ListaArtistas, _, _, Popularidade1),
                 member(Artista, ListaArtistas)
             ),
             FaixasArtista),
@@ -51,11 +51,11 @@ faixaMaisPopularArtista(Artista, Nome, Popularidade) :-
 
 
 faixaMaisEnergeticaArtista(Artista, Nome, Energy) :-
-    findall((Energy, Nome),
+    findall((Energy1, Nome1),
             (
-                track(Id, Nome, ListaArtistas, _, _, _),
+                track(Id, Nome1, ListaArtistas, _, _, _),
                 member(Artista, ListaArtistas),
-                caracteristicas_audio(Id, _, Energy, _, _, _, _)
+                caracteristicas_audio(Id, _, Energy1, _, _, _, _)
             ),
             FaixasArtista),
     sort(FaixasArtista, FaixasOrdenadas),
@@ -193,110 +193,97 @@ unicoSitioPossivel(Regiao, Num, Puzzle) :-
     insereNumero(Num, Coord, Puzzle).
 
 
-% resolve(Puzzle) :-
-%     writeln(Puzzle),
-%     numeroPorPreencher(Puzzle, P),
-%     write('Por preencher: P = '), writeln(P),
-%     dimensao(Puzzle, Max),
-%     findall(N, between(1, Max, N), Numeros),
-%     findall((L, C),
-%             (
-%                 between(1, Max, L),
-%                 between(1, Max, C),
-%                 unicoCandidato((L, C), Puzzle)
-%             ),
-%             Lista1),
-%     write('Lista1: '), writeln(Lista1),
-%     writeln(Puzzle),
-%     findall(Regiao,
-%             (
-%                 member(Regiao, Puzzle),
-%                 (
-%                     regiaoQuaseCompleta(Regiao, Puzzle)
-%                     ;
-%                     (
-%                         findall(N,
-%                                 (
-%                                     member(N, Numeros),
-%                                     unicoSitioPossivel(Regiao, N, Puzzle)
-%                                 ),
-%                                 Lista2),
-%                         write('Lista2: '), writeln(Lista2)
-%                     )
-%                 )
-%             ),
-%             Lista3),
-%     write('Lista3: '), writeln(Lista3),
-%     numeroPorPreencher(Puzzle, Q),
-%     write('Por preencher: Q = '), writeln(Q),
-%     (P =:= Q, ! ; resolve(Puzzle)).
-
 resolve(Puzzle) :-
     dimensao(Puzzle, Max),
-    findall(N, between(1, Max, N), Numeros),
     findall((L, C),
             (
                 between(1, Max, L),
                 between(1, Max, C)
             ),
             Coords),
-    resolveAux(Numeros, Coords, Puzzle).
+    resolveAux(Coords, Puzzle).
 
-resolveAux(Numeros, Coords, Puzzle) :-
+
+resolveAux(Coords, Puzzle) :-
     numeroPorPreencher(Puzzle, P),
     aplicaHeuristica1(Coords, Puzzle),
     aplicaHeuristica2(Puzzle, Puzzle),
-    aplicaHeuristica3(Puzzle, Numeros, Puzzle),
+    aplicaHeuristica3(Puzzle, Puzzle),
     numeroPorPreencher(Puzzle, Q),
-    (P =:= Q, ! ; resolveAux(Numeros, Coords, Puzzle)).
+    (P =:= Q, ! ; resolveAux(Coords, Puzzle)).
+
 
 aplicaHeuristica1([], _).
+
 aplicaHeuristica1([Coord|T], Puzzle) :-
     unicoCandidato(Coord, Puzzle), !,
     aplicaHeuristica1(T, Puzzle).
+
 aplicaHeuristica1([_|T], Puzzle) :-
     aplicaHeuristica1(T, Puzzle).
 
+
 aplicaHeuristica2([], _).
+
 aplicaHeuristica2([Regiao|T], Puzzle) :-
     regiaoQuaseCompleta(Regiao, Puzzle), !,
     aplicaHeuristica2(T, Puzzle).
+
 aplicaHeuristica2([_|T], Puzzle) :-
     aplicaHeuristica2(T, Puzzle).
 
-aplicaHeuristica3([], _, _).
-aplicaHeuristica3([Regiao|T], Numeros, Puzzle) :-
-    aplicaHeuristica3Aux(Regiao, Numeros, Puzzle),
-    aplicaHeuristica3(T, Numeros, Puzzle).
 
-aplicaHeuristica3Aux(_, [], _).
+aplicaHeuristica3([], _).
+
+aplicaHeuristica3([Regiao|T], Puzzle) :-
+    length(Regiao, L),
+    findall(Num, between(1, L, Num), Numeros),
+    aplicaHeuristica3Aux(Regiao, Numeros, Puzzle),
+    aplicaHeuristica3(T, Puzzle).
+
+
+aplicaHeuristica3Aux(_, [], _) :- !.
+
 aplicaHeuristica3Aux(Regiao, [Num|T], Puzzle) :-
     unicoSitioPossivel(Regiao, Num, Puzzle), !,
     aplicaHeuristica3Aux(Regiao, T, Puzzle).
+
 aplicaHeuristica3Aux(Regiao, [_|T], Puzzle) :-
     aplicaHeuristica3Aux(Regiao, T, Puzzle).
 
 
+
+% Parte 3
+
+
 resolveTentativaErro(Puzzle) :-
-    dimensao(Puzzle, Max),
-    findall(N, between(1, Max, N), Numeros),
-    findall((L, C),
-            (
-                between(1, Max, L),
-                between(1, Max, C)
-            ),
-            Coords),
-    resolveTentativaErroAux(Coords, Numeros, Puzzle).
+    resolve(Puzzle),
+    ( numeroPorPreencher(Puzzle, 0), ! ; resolveTentativaErroAux(Puzzle, Puzzle) ).
 
-resolveTentativaErroAux([], _, _).
-resolveTentativaErroAux([Coord|T], Numeros, Puzzle) :-
-    resolveTentativaErroAux2(Coord, Numeros, Puzzle),
-    resolveTentativaErroAux(T, Numeros, Puzzle).
 
-resolveTentativaErroAux2(_, [], _).
-resolveTentativaErroAux2(Coord, [Num|T], Puzzle) :-
+resolveTentativaErroAux([Regiao|_], Puzzle) :-
+    numeroPorPreencher([Regiao], N),
+    N > 0, !,
+    length(Regiao, L),
+    findall(Num, between(1, L, Num), Numeros),
+    resolveTentativaErroRegiao(Regiao, Numeros, Puzzle).
+
+resolveTentativaErroAux([_|T], Puzzle) :-
+    resolveTentativaErroAux(T, Puzzle).
+
+
+resolveTentativaErroRegiao([(L, C, Num)|_], Numeros, Puzzle) :-
+    var(Num), !,
+    resolveTentativaErroCoord((L, C), Numeros, Puzzle).
+
+resolveTentativaErroRegiao([_|T], Numeros, Puzzle) :-
+    resolveTentativaErroRegiao(T, Numeros, Puzzle).
+
+
+resolveTentativaErroCoord(Coord, [Num|_], Puzzle) :-
     pode(Num, Coord, Puzzle),
     insereNumero(Num, Coord, Puzzle),
-    resolveTentativaErroAux2(Coord, T, Puzzle).
-resolveTentativaErroAux2(Coord, [_|T], Puzzle) :-
-    resolveTentativaErroAux2(Coord, T, Puzzle).
+    resolveTentativaErro(Puzzle), !.
+
+resolveTentativaErroCoord(Coord, [_|T], Puzzle) :-
+    resolveTentativaErroCoord(Coord, T, Puzzle).
