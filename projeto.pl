@@ -178,9 +178,17 @@ unicoCandidato(Coord, Puzzle) :-
 
 
 regiaoQuaseCompleta(Regiao, Puzzle) :-
-    member((L, C, Num), Regiao),
-    var(Num), !,
-    unicoCandidato((L, C), Puzzle).
+    length(Regiao, K),
+    findall(Num, between(1, K, Num), Possiveis),
+    findall(Num,
+            (
+                member((_, _, Num), Regiao),
+                nonvar(Num)
+            ),
+            Existentes),
+    subtract(Possiveis, Existentes, [Falta]),
+    member((L, C, Valor), Regiao), var(Valor), !,
+    insereNumero(Falta, (L, C), Puzzle).
 
 
 unicoSitioPossivel(Regiao, Num, Puzzle) :-
