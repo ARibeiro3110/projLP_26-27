@@ -270,7 +270,15 @@ aplicaHeuristica3Aux(Regiao, [_|T], Puzzle) :-
 resolveTentativaErro(Puzzle) :-
     resolve(Puzzle),
     grelhaValida(Puzzle),
-    ( numeroPorPreencher(Puzzle, 0), ! ; resolveTentativaErroAux(Puzzle, Puzzle) ).
+    (
+        numeroPorPreencher(Puzzle, 0), !
+        ;
+        primeiraCelulaVazia(Puzzle, Coord),
+        candidatos(Coord, Puzzle, Candidatos),
+        member(Num, Candidatos),
+        insereNumero(Num, Coord, Puzzle),
+        resolveTentativaErro(Puzzle), !
+    ).
 
 
 grelhaValida(Puzzle) :- \+ existemVizinhasIguais(Puzzle).
@@ -285,29 +293,14 @@ existemVizinhasIguais(Puzzle) :-
     Num == NumVizinha.
 
 
-resolveTentativaErroAux([Regiao|_], Puzzle) :-
-    numeroPorPreencher([Regiao], N),
-    N > 0, !,
-    length(Regiao, L),
-    findall(Num, between(1, L, Num), Numeros),
-    resolveTentativaErroRegiao(Regiao, Numeros, Puzzle).
-
-resolveTentativaErroAux([_|T], Puzzle) :-
-    resolveTentativaErroAux(T, Puzzle).
+primeiraCelulaVazia(Puzzle, (L, C)) :-
+    member(Regiao, Puzzle),
+    member((L, C, Num), Regiao),
+    var(Num), !.
 
 
-resolveTentativaErroRegiao([(L, C, Num)|_], Numeros, Puzzle) :-
-    var(Num), !,
-    resolveTentativaErroCoord((L, C), Numeros, Puzzle).
-
-resolveTentativaErroRegiao([_|T], Numeros, Puzzle) :-
-    resolveTentativaErroRegiao(T, Numeros, Puzzle).
-
-
-resolveTentativaErroCoord(Coord, [Num|_], Puzzle) :-
-    pode(Num, Coord, Puzzle),
-    insereNumero(Num, Coord, Puzzle),
-    resolveTentativaErro(Puzzle), !.
-
-resolveTentativaErroCoord(Coord, [_|T], Puzzle) :-
-    resolveTentativaErroCoord(Coord, T, Puzzle).
+candidatos(Coord, Puzzle, Candidatos) :-
+    obtemRegiao(Coord, Puzzle, Regiao),
+    length(Regiao, K),
+    findall(N, between(1, K, N), Numeros),
+    include(pode(Coord, Puzzle), Numeros, Candidatos).
