@@ -35,6 +35,7 @@ generosDoArtista(Artista, Generos) :-
                 member(Artista, ListaArtistas)
             ),
             GenerosOriginal),
+    GenerosOriginal \== [],
     sort(GenerosOriginal, Generos).
 
 
@@ -73,6 +74,7 @@ valenceMediaArtista(Artista, Media) :-
             ),
             Valences),
     length(Valences, N),
+    N > 0,
     sum_list(Valences, Soma),
     MediaOriginal is Soma/N,
     arredonda(MediaOriginal, Media).
@@ -120,7 +122,8 @@ processa(MinFaixas, Lista1, [MediaArred-Artista|T]) :-
     exclude(sameArtist(Artista), Lista1, Lista2),
     processa(MinFaixas, Lista2, T).
 
-processa(MinFaixas, Lista1, [_-Artista|T]) :-
+processa(MinFaixas, Lista1, T) :-
+    nth1(1, Lista1, _-Artista),
     exclude(sameArtist(Artista), Lista1, Lista2),
     processa(MinFaixas, Lista2, T).
 
@@ -266,7 +269,20 @@ aplicaHeuristica3Aux(Regiao, [_|T], Puzzle) :-
 
 resolveTentativaErro(Puzzle) :-
     resolve(Puzzle),
+    grelhaValida(Puzzle),
     ( numeroPorPreencher(Puzzle, 0), ! ; resolveTentativaErroAux(Puzzle, Puzzle) ).
+
+
+grelhaValida(Puzzle) :- \+ existemVizinhasIguais(Puzzle).
+
+
+existemVizinhasIguais(Puzzle) :-
+    member(Regiao, Puzzle),
+    member((L, C, Num), Regiao),
+    vizinhas((L, C), Vizinhas),
+    member(Vizinha, Vizinhas),
+    obtemCelula(Vizinha, Puzzle, (_, _, NumVizinha)),
+    Num == NumVizinha.
 
 
 resolveTentativaErroAux([Regiao|_], Puzzle) :-
