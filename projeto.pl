@@ -3,7 +3,7 @@
 :- set_prolog_flag(answer_write_options,[max_depth(0)]).
 :- [codigoAuxiliar].
 :- [spotify_kb].
-:- [puzzlesSuguru_publicos].
+:- [puzzles].
 
 % swipl -l projeto.pl -g run_tests -t halt testes_publicos.plt
 
