@@ -1,11 +1,10 @@
-:-
-use_module(library(plunit)).
+:- use_module(library(plunit)).
 % Para correr: ?- run_tests.
 
 :- begin_tests(predicates).
 
 % ================================================================
-% Parte 1 - Base de Conhecimento
+% Parte 1 - Base de Dados
 % ================================================================
 
 test(numGenerosDistintos_1) :-
