@@ -18,7 +18,13 @@ numGenerosDistintos(N) :-
     length(GenerosDistintos, N).
 
 
+existe(Artista) :-
+    track(_, _, ListaArtistas, _, _, _),
+    member(Artista, ListaArtistas), !.
+
+
 numFaixasArtista(Artista, N) :-
+    existe(Artista),
     findall(Id,
             (
                 track(Id, _, ListaArtistas, _, _, _),
@@ -29,13 +35,13 @@ numFaixasArtista(Artista, N) :-
 
 
 generosDoArtista(Artista, Generos) :-
+    existe(Artista),
     findall(Genero,
             (
                 track(_, _, ListaArtistas, _, Genero, _),
                 member(Artista, ListaArtistas)
             ),
             GenerosOriginal),
-    GenerosOriginal \== [],
     sort(GenerosOriginal, Generos).
 
 
@@ -47,8 +53,7 @@ faixaMaisPopularArtista(Artista, Nome, Popularidade) :-
             ),
             FaixasArtista),
     sort(FaixasArtista, FaixasOrdenadas),
-    length(FaixasOrdenadas, N),
-    nth1(N, FaixasOrdenadas, (Popularidade, Nome)).
+    last(FaixasOrdenadas, (Popularidade, Nome)).
 
 
 faixaMaisEnergeticaArtista(Artista, Nome, Energy) :-
@@ -81,6 +86,7 @@ valenceMediaArtista(Artista, Media) :-
 
 
 faixasDancaveisEnergeticasArtista(Artista, Faixas, Valor) :-
+    existe(Artista),
     findall(Nome,
             (
                 track(Id, Nome, ListaArtistas, _, _, _),
@@ -89,7 +95,8 @@ faixasDancaveisEnergeticasArtista(Artista, Faixas, Valor) :-
                 Danceability > Valor,
                 Energy > Valor
             ),
-            Faixas).
+            FaixasOriginal),
+    sort(FaixasOriginal, Faixas).
 
 
 artistasMaisPopulares(MinFaixas, N, ListaTop) :-
@@ -133,7 +140,7 @@ processa(MinFaixas, Lista1, T) :-
 
 
 obtemCelula((L, C), [[(L, C, Num)|_]|_], (L, C, Num)) :- !.
-obtemCelula((L, C), [[_|T1]|T2], Celula) :- obtemCelula((L, C), [T1|T2], Celula), !.
+obtemCelula((L, C), [[_|T1]|T2], Celula) :- !, obtemCelula((L, C), [T1|T2], Celula).
 obtemCelula((L, C), [[]|T2], Celula) :- obtemCelula((L, C), T2, Celula).
 
 
